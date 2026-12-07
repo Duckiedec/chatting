@@ -26,6 +26,12 @@
     --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s6:24px; --s8:32px; --s12:48px; --s16:64px;
     --radius:4px;
     --topbar-h:48px;
+    --page-w:1040px;
+    --ease-out:cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out:cubic-bezier(0.65, 0, 0.35, 1);
+    --t-fast:140ms;
+    --t-med:240ms;
+    --t-slow:320ms;
     --font:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --mono:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
@@ -159,15 +165,16 @@
     align-items:center;
     justify-content:space-between;
     gap:var(--s4);
-    padding:0 var(--s4);
+    padding:0 max(var(--s4), calc((100% - var(--page-w)) / 2 + var(--s4)));
     background:var(--bg);
     border-bottom:1px solid var(--border);
   }
+  .topbar-right{ display:flex; align-items:center; gap:var(--s4); }
   .wordmark{ font-size:16px; line-height:24px; font-weight:600; }
 
   .theme-switcher{ display:flex; align-items:center; gap:var(--s1); }
   .theme-label{ font-size:12px; line-height:16px; color:var(--text-muted); margin-right:var(--s2); }
-  .theme-swatch, .theme-more-btn{
+  .theme-swatch, .theme-more-btn, .sound-toggle{
     display:inline-flex;
     align-items:center;
     min-height:40px;
@@ -180,7 +187,7 @@
     line-height:20px;
     cursor:pointer;
   }
-  .theme-swatch:hover, .theme-more-btn:hover{ color:var(--text); }
+  .theme-swatch:hover, .theme-more-btn:hover, .sound-toggle:hover{ color:var(--text); }
   .theme-swatch.active, .theme-more-btn.active{
     color:var(--text);
     text-decoration:underline;
@@ -191,7 +198,11 @@
 
   .theme-more-wrap{ position:relative; }
   .theme-more-menu{
-    display:none;
+    display:flex;
+    opacity:0;
+    visibility:hidden;
+    transform:translateY(-4px);
+    transition:opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out), visibility 0s linear var(--t-fast);
     position:absolute;
     top:100%;
     right:0;
@@ -204,7 +215,12 @@
     flex-direction:column;
     z-index:110;
   }
-  .theme-more-menu.open{ display:flex; }
+  .theme-more-menu.open{
+    opacity:1;
+    visibility:visible;
+    transform:none;
+    transition:opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out), visibility 0s;
+  }
   .theme-more-item{
     display:block;
     width:100%;
@@ -229,25 +245,31 @@
   /* ================= LANDING ================= */
   .landing{
     display:grid;
-    grid-template-columns:minmax(0,384px) minmax(0,400px);
+    grid-template-columns:minmax(0,1fr) minmax(0,400px);
     grid-template-areas:
       "intro form"
       "facts form"
       "credit credit";
-    grid-template-rows:auto 1fr auto;
+    grid-template-rows:auto auto auto;
     column-gap:var(--s16);
     align-items:start;
-    padding:var(--s12) var(--s8);
+    align-content:center;
+    width:100%;
+    max-width:var(--page-w);
+    margin:0 auto;
+    min-height:calc(100vh - var(--topbar-h));
+    min-height:calc(100dvh - var(--topbar-h));
+    padding:var(--s12) var(--s4);
   }
   .intro{ grid-area:intro; }
   .intro h1{
     margin:0 0 var(--s4);
-    font-size:32px;
-    line-height:40px;
+    font-size:40px;
+    line-height:48px;
     font-weight:600;
     letter-spacing:-0.01em;
   }
-  .intro p{ margin:0; color:var(--text-muted); font-size:16px; line-height:24px; }
+  .intro p{ max-width:480px; margin:0; color:var(--text-muted); font-size:16px; line-height:24px; }
 
   .facts{
     grid-area:facts;
@@ -359,6 +381,8 @@
 
   .app-credit{
     grid-area:credit;
+    justify-self:center;
+    text-align:center;
     margin-top:var(--s12);
     color:var(--text-muted);
     font-size:12px;
@@ -370,6 +394,9 @@
       grid-template-columns:minmax(0,480px);
       grid-template-areas:"intro" "form" "facts" "credit";
       grid-template-rows:auto;
+      justify-content:center;
+      align-content:start;
+      min-height:0;
       row-gap:var(--s6);
       padding:var(--s8) var(--s4) var(--s8);
     }
@@ -384,12 +411,14 @@
     display:none;
     position:relative;
     width:100%;
-    max-width:960px;
+    max-width:var(--page-w);
+    margin:0 auto;
     height:calc(100vh - var(--topbar-h));
     height:calc(100dvh - var(--topbar-h));
     flex-direction:row;
     overflow:hidden;
     background:var(--bg);
+    border-left:1px solid var(--border);
     border-right:1px solid var(--border);
   }
   .chat-app.visible{ display:flex; }
@@ -467,7 +496,8 @@
   }
   .empty-state{
     max-width:320px;
-    margin:0;
+    margin:auto;
+    text-align:center;
     color:var(--text-muted);
     font-size:14px;
     line-height:20px;
@@ -489,10 +519,10 @@
     max-width:640px;
     padding-left:var(--s3);
     border-left:2px solid var(--border);
-    animation:fadein .15s ease;
+    animation:msgIn var(--t-med) var(--ease-out) both;
   }
   .msg-row.mine{ border-left-color:var(--text); }
-  @keyframes fadein{ from{opacity:0;} to{opacity:1;} }
+  @keyframes msgIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
 
   .msg-meta{
     margin-bottom:var(--s1);
@@ -563,7 +593,6 @@
     border-radius:var(--radius);
     z-index:15;
   }
-  .emoji-picker.closing{ opacity:0; }
   .emoji-picker button{
     width:40px;
     height:40px;
@@ -727,21 +756,31 @@
       width:240px;
       max-width:80vw;
       transform:translateX(100%);
-      transition:transform .2s ease;
+      transition:transform var(--t-slow) var(--ease-out);
       border-left:1px solid var(--border-strong);
       z-index:40;
     }
     .chat-sidebar.open{ transform:translateX(0); }
     .roster-toggle-btn{ display:inline-flex; align-items:center; }
     .sidebar-close-btn{ display:inline-flex; align-items:center; }
-    .sidebar-backdrop.open{ display:block; }
+    .sidebar-backdrop{
+      display:block;
+      opacity:0;
+      visibility:hidden;
+      transition:opacity var(--t-med) var(--ease-out), visibility 0s linear var(--t-med);
+    }
+    .sidebar-backdrop.open{
+      opacity:1;
+      visibility:visible;
+      transition:opacity var(--t-med) var(--ease-out), visibility 0s;
+    }
   }
 
   /* ================= TOASTS ================= */
   .toast-stack{
     position:fixed;
     top:calc(var(--topbar-h) + var(--s16));
-    left:var(--s4);
+    left:max(var(--s4), calc((100% - var(--page-w)) / 2 + var(--s4)));
     right:var(--s4);
     display:flex;
     flex-direction:column;
@@ -758,11 +797,10 @@
     border-radius:var(--radius);
     font-size:14px;
     line-height:20px;
-    opacity:0;
-    animation:toastIn .15s ease forwards, toastOut .2s ease forwards 2.9s;
+    animation:toastIn var(--t-med) var(--ease-out) both, toastOut 220ms var(--ease-in-out) forwards 2.95s;
   }
-  @keyframes toastIn{ from{opacity:0;} to{opacity:1;} }
-  @keyframes toastOut{ to{opacity:0;} }
+  @keyframes toastIn{ from{opacity:0; transform:translateY(-8px);} to{opacity:1; transform:none;} }
+  @keyframes toastOut{ to{opacity:0; transform:translateY(-8px);} }
 
   ::-webkit-scrollbar{ width:8px; }
   ::-webkit-scrollbar-thumb{ background:var(--border-strong); }
@@ -770,7 +808,10 @@
 
   /* ================= ADMIN PASSWORD MODAL ================= */
   .admin-modal-overlay{
-    display:none;
+    display:flex;
+    opacity:0;
+    visibility:hidden;
+    transition:opacity var(--t-med) var(--ease-out), visibility 0s linear var(--t-med);
     position:fixed;
     inset:0;
     z-index:200;
@@ -779,7 +820,11 @@
     padding:var(--s4);
     background:var(--overlay);
   }
-  .admin-modal-overlay.visible{ display:flex; }
+  .admin-modal-overlay.visible{
+    opacity:1;
+    visibility:visible;
+    transition:opacity var(--t-med) var(--ease-out), visibility 0s;
+  }
   .admin-modal{
     width:100%;
     max-width:360px;
@@ -787,7 +832,10 @@
     background:var(--surface);
     border:1px solid var(--border-strong);
     border-radius:var(--radius);
+    transform:translateY(12px) scale(0.98);
+    transition:transform var(--t-slow) var(--ease-out);
   }
+  .admin-modal-overlay.visible .admin-modal{ transform:none; }
   .admin-modal.shake{ animation:modalShake .3s ease; }
   @keyframes modalShake{
     0%,100%{ transform:translateX(0); }
@@ -817,6 +865,7 @@
   @media (max-width:520px){
     .topbar{ padding:0 var(--s2) 0 var(--s4); }
     .theme-label{ display:none; }
+    .topbar-right{ gap:var(--s2); }
     .chat-header{ padding:0 var(--s3); gap:var(--s2); }
     .ch-left{ gap:var(--s2); }
     .ch-user .ch-label, .ch-room .ch-label{ display:none; }
@@ -832,8 +881,53 @@
     .roster-admin-btn{ height:32px; }
   }
 
+
+  /* ================= MOTION =================
+     Only opacity and transform are animated (cheap, no layout jank),
+     all on the same two easing curves so everything moves alike. */
+  .go-btn, .send-btn, .admin-modal-submit, .leave-btn, .attach-btn, .admin-modal-cancel,
+  .roster-admin-btn, .sidebar-close-btn, .reaction-badge, .theme-swatch, .theme-more-btn,
+  .sound-toggle, .theme-more-item, .mode-btn, .react-trigger, .emoji-picker button, .file-card{
+    transition:
+      background-color var(--t-fast) var(--ease-out),
+      border-color var(--t-fast) var(--ease-out),
+      color var(--t-fast) var(--ease-out),
+      opacity var(--t-fast) var(--ease-out),
+      filter var(--t-fast) var(--ease-out),
+      transform var(--t-fast) var(--ease-out);
+  }
+  .go-btn:active, .send-btn:active, .admin-modal-submit:active,
+  .leave-btn:active, .attach-btn:active, .admin-modal-cancel:active{ transform:scale(0.97); }
+  .field input, .text-input, .admin-modal-input{
+    transition:border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+  }
+
+  @keyframes screenIn{ from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;} }
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+  @keyframes pickerIn{ from{opacity:0; transform:translateY(4px) scale(0.96);} to{opacity:1; transform:none;} }
+
+  .landing, .chat-app.visible{ animation:screenIn var(--t-slow) var(--ease-out) both; }
+  .panel-section.visible, .error-msg.visible, .upload-preview-bar.visible{ animation:fadeUp var(--t-med) var(--ease-out) both; }
+  .emoji-picker{
+    transform-origin:bottom left;
+    animation:pickerIn var(--t-fast) var(--ease-out) both;
+    transition:opacity 120ms var(--ease-out), transform 120ms var(--ease-out);
+  }
+  .emoji-picker.below{ bottom:auto; top:100%; margin-bottom:0; margin-top:var(--s1); transform-origin:top left; }
+  .emoji-picker.closing{ opacity:0; transform:translateY(4px) scale(0.96); animation:none; }
+
+  /* Brief colour cross-fade when the theme is switched (added by script only on a click). */
+  html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after{
+    transition:background-color 280ms var(--ease-in-out), color 280ms var(--ease-in-out), border-color 280ms var(--ease-in-out), text-decoration-color 280ms var(--ease-in-out) !important;
+  }
+
   @media (prefers-reduced-motion:reduce){
-    *{ animation:none !important; transition:none !important; }
+    *, *::before, *::after{
+      animation-duration:0.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:0.01ms !important;
+      scroll-behavior:auto !important;
+    }
   }
 </style>
 </head>
@@ -841,6 +935,8 @@
 
 <header class="topbar">
   <div class="wordmark">Tune In</div>
+  <div class="topbar-right">
+  <button class="sound-toggle" id="soundToggle" aria-pressed="true" title="Turn sound effects on or off">Sound on</button>
   <div class="theme-switcher" id="themeSwitcher">
     <span class="theme-label">Theme</span>
     <button class="theme-swatch" data-swatch="black">Black</button>
@@ -854,6 +950,7 @@
         <button class="theme-more-item" data-swatch="lala">Lala's Theme</button>
       </div>
     </div>
+  </div>
   </div>
 </header>
 
@@ -987,6 +1084,124 @@
   const BOT_VIDEO_SIZE = 4292786;
 
   /* ---------------------------------------------------------
+     SOUND EFFECTS — synthesised live with the Web Audio API, so
+     there are no audio files to download. Browsers only allow
+     sound after a click or tap, so the audio engine starts the
+     first time something plays. The "Sound on/off" button in the
+     top bar remembers its setting in localStorage.
+  --------------------------------------------------------- */
+  const SOUND_KEY = "tunein-sound";
+  let soundOn = true;
+  try{ soundOn = localStorage.getItem(SOUND_KEY) !== "off"; }catch(e){}
+  let audioCtx = null;
+  let masterGain = null;
+  const lastPlayed = {};
+
+  function ensureAudio(){
+    if(audioCtx){
+      if(audioCtx.state === "suspended"){ try{ audioCtx.resume(); }catch(e){} }
+      return audioCtx;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    try{
+      audioCtx = new AC();
+      const limiter = audioCtx.createDynamicsCompressor();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.5;
+      masterGain.connect(limiter);
+      limiter.connect(audioCtx.destination);
+    }catch(e){ audioCtx = null; }
+    return audioCtx;
+  }
+
+  // One soft note: sine/triangle with a quick attack and a smooth decay (no clicks).
+  function note(freq, delay, dur, opts){
+    const o = opts || {};
+    const t0 = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const env = audioCtx.createGain();
+    osc.type = o.type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    if(o.slideTo) osc.frequency.exponentialRampToValueAtTime(o.slideTo, t0 + dur);
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.exponentialRampToValueAtTime(o.gain || 0.15, t0 + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    if(o.lowpass){
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = o.lowpass;
+      osc.connect(lp);
+      lp.connect(env);
+    } else {
+      osc.connect(env);
+    }
+    env.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  }
+
+  const SFX = {
+    send:    () => { note(523, 0, 0.09, { gain: 0.16 }); note(784, 0.05, 0.13, { gain: 0.14 }); },
+    receive: () => { note(659, 0, 0.1, { type: "triangle", gain: 0.18 }); note(880, 0.08, 0.16, { type: "triangle", gain: 0.16 }); },
+    file:    () => { [587, 740, 880].forEach((f, i) => note(f, i * 0.07, 0.14, { type: "triangle", gain: 0.15 })); },
+    join:    () => { [523, 659, 784].forEach((f, i) => note(f, i * 0.07, 0.15, { gain: 0.14 })); },
+    leave:   () => { [659, 494].forEach((f, i) => note(f, i * 0.09, 0.17, { type: "triangle", gain: 0.14 })); },
+    enter:   () => { [392, 523, 659, 784].forEach((f, i) => note(f, i * 0.07, 0.22, { gain: 0.13 })); },
+    react:   () => { note(1175, 0, 0.06, { gain: 0.12 }); note(1568, 0.045, 0.1, { gain: 0.1 }); },
+    tick:    () => { note(880, 0, 0.04, { type: "triangle", gain: 0.07 }); },
+    open:    () => { note(440, 0, 0.08, { gain: 0.09, slideTo: 660 }); },
+    close:   () => { note(660, 0, 0.08, { gain: 0.09, slideTo: 440 }); },
+    error:   () => { note(220, 0, 0.18, { type: "sawtooth", gain: 0.1, slideTo: 150, lowpass: 900 }); },
+    unlock:  () => { [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.06, 0.2, { gain: 0.13 })); },
+    remove:  () => { note(330, 0, 0.22, { type: "sawtooth", gain: 0.1, slideTo: 110, lowpass: 800 }); },
+    delete:  () => { note(420, 0, 0.1, { type: "triangle", gain: 0.13, slideTo: 180 }); }
+  };
+
+  // Names can arrive from other people's browsers (system messages), so only known names play.
+  function playSfx(name){
+    if(!soundOn || !Object.prototype.hasOwnProperty.call(SFX, name)) return;
+    const now = performance.now();
+    if(lastPlayed[name] && now - lastPlayed[name] < 60) return;
+    lastPlayed[name] = now;
+    if(!ensureAudio()) return;
+    try{ SFX[name](); }catch(e){}
+  }
+
+  const soundToggle = document.getElementById("soundToggle");
+  function renderSoundToggle(){
+    soundToggle.textContent = soundOn ? "Sound on" : "Sound off";
+    soundToggle.setAttribute("aria-pressed", String(soundOn));
+  }
+  soundToggle.addEventListener("click", () => {
+    soundOn = !soundOn;
+    try{ localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); }catch(e){}
+    renderSoundToggle();
+    if(soundOn) playSfx("tick");
+  });
+  renderSoundToggle();
+
+  /* ---------------------------------------------------------
+     MOTION HELPERS
+  --------------------------------------------------------- */
+  const prefersReducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  let themeFadeTimer = null;
+  function fadeThemeChange(){
+    if(prefersReducedMotion) return;
+    const root = document.documentElement;
+    root.classList.add("theme-fade");
+    clearTimeout(themeFadeTimer);
+    themeFadeTimer = setTimeout(() => root.classList.remove("theme-fade"), 400);
+  }
+  function scrollToLatest(){
+    try{
+      messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: prefersReducedMotion ? "auto" : "smooth" });
+    }catch(e){
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+  }
+
+  /* ---------------------------------------------------------
      THEME SWITCHER — persists per-browser via localStorage.
      Black/White are always visible; everything else lives behind
      the "More" dropdown.
@@ -1009,11 +1224,13 @@
   }
   document.querySelectorAll(".theme-swatch, .theme-more-item").forEach(btn => {
     btn.addEventListener("click", () => {
+      fadeThemeChange();
       applyTheme(btn.dataset.swatch);
       closeThemeMoreMenu();
+      playSfx("tick");
     });
   });
-  function toggleThemeMoreMenu(){ themeMoreMenu.classList.toggle("open"); }
+  function toggleThemeMoreMenu(){ playSfx(themeMoreMenu.classList.toggle("open") ? "open" : "close"); }
   function closeThemeMoreMenu(){ themeMoreMenu.classList.remove("open"); }
   themeMoreBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -1073,6 +1290,7 @@
     adminModalError.classList.remove("visible");
     adminPasswordInput.value = "";
     adminModalOverlay.classList.add("visible");
+    playSfx("open");
     setTimeout(() => adminPasswordInput.focus(), 50);
   }
   function closeAdminPasswordModal(){
@@ -1084,10 +1302,11 @@
       try{ localStorage.setItem(ADMIN_UNLOCK_KEY, "1"); }catch(e){}
       closeAdminPasswordModal();
       adminBadge.classList.add("visible");
-      showSystemToast("Admin mode unlocked.");
+      showSystemToast("Admin mode unlocked.", "unlock");
       refreshAdminUI();
     } else {
       adminModalError.classList.add("visible");
+      playSfx("error");
       adminPasswordInput.value = "";
       adminPasswordInput.focus();
       adminModalBox.classList.remove("shake");
@@ -1150,9 +1369,15 @@
     createPanel.classList.toggle("visible", !isJoin);
     clearError(joinError); clearError(createError);
   }
-  tabJoin.addEventListener("click", () => switchTab("join"));
-  tabCreate.addEventListener("click", () => switchTab("create"));
-  function showError(el, text){ el.textContent = text; el.classList.add("visible"); }
+  tabJoin.addEventListener("click", () => { switchTab("join"); playSfx("tick"); });
+  tabCreate.addEventListener("click", () => { switchTab("create"); playSfx("tick"); });
+  function showError(el, text){
+    el.textContent = text;
+    el.classList.remove("visible");
+    void el.offsetWidth; // restart the slide-in if an error is already showing
+    el.classList.add("visible");
+    playSfx("error");
+  }
   function clearError(el){ el.classList.remove("visible"); }
   function sanitizeRoomId(v){ return v.trim().toLowerCase().replace(/\s+/g, "-").slice(0, 20); }
 
@@ -1220,10 +1445,11 @@
     sidebarBackdrop.classList.remove("open");
   }
   rosterToggleBtn.addEventListener("click", () => {
-    if(sidebarEl.classList.contains("open")) closeRosterSidebar(); else openRosterSidebar();
+    if(sidebarEl.classList.contains("open")){ closeRosterSidebar(); playSfx("close"); }
+    else { openRosterSidebar(); playSfx("open"); }
   });
-  sidebarCloseBtn.addEventListener("click", closeRosterSidebar);
-  sidebarBackdrop.addEventListener("click", closeRosterSidebar);
+  sidebarCloseBtn.addEventListener("click", () => { closeRosterSidebar(); playSfx("close"); });
+  sidebarBackdrop.addEventListener("click", () => { closeRosterSidebar(); playSfx("close"); });
 
   const MAX_USERS = 10;
   const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15MB — remember, this now travels peer-to-peer
@@ -1286,6 +1512,7 @@
     messagesEl.innerHTML = EMPTY_STATE_HTML;
     setStatus("Connected");
     setBusy(false);
+    playSfx("enter");
     textInput.focus();
   }
 
@@ -1496,8 +1723,8 @@
         }
         connections[conn.peer] = { conn, username: data.username };
         conn.send({ type: "welcome", roster: buildRoster() });
-        showSystemToast(`${data.username} joined the room.`);
-        broadcastExcept(conn.peer, { type: "system", text: `${data.username} joined the room.` });
+        showSystemToast(`${data.username} joined the room.`, "join");
+        broadcastExcept(conn.peer, { type: "system", text: `${data.username} joined the room.`, sfx: "join" });
         updateRosterAndBroadcast();
       } else {
         handlePeerData(data, conn.peer);
@@ -1521,7 +1748,7 @@
       performDeleteMessage(data.messageId, false);
       if(isHost) broadcastExcept(fromPeerId, data);
     } else if(data.type === "system"){
-      showSystemToast(data.text);
+      showSystemToast(data.text, data.sfx);
       if(isHost) broadcastExcept(fromPeerId, data); // relay bot/system toasts triggered by clients too
     } else if(data.type === "roster"){
       renderRoster(data.roster);
@@ -1531,10 +1758,10 @@
       destroyPeer();
       resetToLanding();
     } else if(data.type === "host-ended"){
-      showSystemToast("The host left — this room has ended.");
+      showSystemToast("The host left — this room has ended.", "remove");
       setTimeout(() => { destroyPeer(); resetToLanding(); }, 1400);
     } else if(data.type === "kicked"){
-      showSystemToast("You were removed from the room by an admin.");
+      showSystemToast("You were removed from the room by an admin.", "remove");
       setTimeout(() => { destroyPeer(); resetToLanding(); }, 1200);
     } else if(data.type === "mute-state"){
       applyMuteState(data.muted);
@@ -1550,14 +1777,14 @@
     delete connections[peerId];
     if(!isHost && peerId === hostPeerId){
       // Star topology: losing the host ends the room for every client.
-      showSystemToast("The host left — this room has ended.");
+      showSystemToast("The host left — this room has ended.", "remove");
       setTimeout(() => { destroyPeer(); resetToLanding(); }, 1400);
       return;
     }
     if(info && info.username){
-      showSystemToast(`${info.username} left the room.`);
+      showSystemToast(`${info.username} left the room.`, "leave");
       if(isHost){
-        broadcastExcept(peerId, { type: "system", text: `${info.username} left the room.` });
+        broadcastExcept(peerId, { type: "system", text: `${info.username} left the room.`, sfx: "leave" });
         updateRosterAndBroadcast();
       }
     }
@@ -1615,8 +1842,8 @@
     delete connections[peerId];
     setTimeout(() => { try{ conn.close(); }catch(e){} }, 150);
     mutedUsers.delete(targetUsername);
-    showSystemToast(`${targetUsername} was removed by an admin.`);
-    broadcastExcept(peerId, { type: "system", text: `${targetUsername} was removed by an admin.` });
+    showSystemToast(`${targetUsername} was removed by an admin.`, "remove");
+    broadcastExcept(peerId, { type: "system", text: `${targetUsername} was removed by an admin.`, sfx: "remove" });
     updateRosterAndBroadcast();
   }
 
@@ -1627,15 +1854,16 @@
     if(muted) mutedUsers.add(targetUsername); else mutedUsers.delete(targetUsername);
     const conn = connections[peerId].conn;
     if(conn && conn.open) conn.send({ type: "mute-state", muted });
-    showSystemToast(`${targetUsername} was ${muted ? "muted" : "unmuted"} by an admin.`);
-    broadcastExcept(peerId, { type: "system", text: `${targetUsername} was ${muted ? "muted" : "unmuted"} by an admin.` });
+    const muteSfx = muted ? "remove" : "tick";
+    showSystemToast(`${targetUsername} was ${muted ? "muted" : "unmuted"} by an admin.`, muteSfx);
+    broadcastExcept(peerId, { type: "system", text: `${targetUsername} was ${muted ? "muted" : "unmuted"} by an admin.`, sfx: muteSfx });
     updateRosterAndBroadcast();
   }
 
   // Runs on every peer: removes a message bubble locally, then relays if requested.
   function performDeleteMessage(messageId, relay){
     const row = messagesEl.querySelector(`[data-msg-id="${CSS.escape(messageId)}"]`);
-    if(row) row.remove();
+    if(row){ row.remove(); playSfx("delete"); }
     delete reactions[messageId];
     if(!messagesEl.querySelector(".msg-row")){
       messagesEl.innerHTML = EMPTY_STATE_HTML;
@@ -1657,10 +1885,11 @@
     sendBtn.disabled = muted;
     attachBtn.disabled = muted;
     textInput.placeholder = muted ? "You've been muted by an admin" : "Type a message…";
-    if(muted) showSystemToast("You have been muted by an admin.");
+    if(muted) showSystemToast("You have been muted by an admin.", "remove");
   }
 
   leaveBtn.addEventListener("click", () => {
+    playSfx("leave");
     if(isHost){
       broadcastAll({ type: "host-ended" });
     } else if(hostPeerId && connections[hostPeerId] && connections[hostPeerId].conn.open){
@@ -1802,7 +2031,10 @@
       picker.appendChild(b);
     });
     triggerBtn.parentNode.appendChild(picker); // bubble-wrap is position:relative-ish via row
+    // Near the top of the list there's no room above the message, so open downward instead of being clipped.
+    if(triggerBtn.getBoundingClientRect().top - messagesEl.getBoundingClientRect().top < 64) picker.classList.add("below");
     triggerBtn.classList.add("picker-open");
+    playSfx("tick");
     openPicker = { el: picker, messageId };
   }
 
@@ -1813,6 +2045,7 @@
     if(set.has(username)) set.delete(username); else set.add(username);
     if(set.size === 0) delete reactions[messageId][emoji];
     renderReactionBadges(messageId);
+    playSfx("react");
   }
 
   function renderReactionBadges(messageId){
@@ -1847,12 +2080,14 @@
   function appendMessage(msg){
     if(messagesEl.querySelector(".empty-state")) messagesEl.innerHTML = "";
     messagesEl.appendChild(buildMessageNode(msg));
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+    scrollToLatest();
+    playSfx(msg.username === currentUser ? "send" : (msg.type === "file" ? "file" : "receive"));
   }
 
-  function showSystemToast(text){
+  function showSystemToast(text, sfx){
     const stack = document.getElementById("toastStack");
     if(!stack) return;
+    if(sfx) playSfx(sfx);
     const el = document.createElement("div");
     el.className = "toast-item";
     el.textContent = text;
@@ -1861,9 +2096,9 @@
   }
 
   // Broadcasts a system toast to everyone in the room (host or client-originated).
-  function broadcastSystemToast(text){
-    showSystemToast(text);
-    const payload = { type: "system", text };
+  function broadcastSystemToast(text, sfx){
+    showSystemToast(text, sfx);
+    const payload = { type: "system", text, sfx };
     if(isHost){
       broadcastAll(payload);
     } else if(hostPeerId && connections[hostPeerId] && connections[hostPeerId].conn.open){
@@ -1889,7 +2124,7 @@
 
   // The /badapple command: TuneBot joins, then drops a clip in the room for everyone.
   function triggerVideoBot(){
-    broadcastSystemToast(`${BOT_NAME} joined the room.`);
+    broadcastSystemToast(`${BOT_NAME} joined the room.`, "join");
     setTimeout(() => {
       sendPayload({
         type: "file",
